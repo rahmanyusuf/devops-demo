@@ -161,3 +161,18 @@ marks are for your understanding, not the code.
 | Parameter `LatestAmiId` fails | SSM public parameter blocked | Replace with a hard-coded Amazon Linux 2023 AMI ID for us-east-1 |
 | Drift step fails with permissions | Drift detection not allowed | Delete that step, mention it as a planned control |
 | Approval step never appears | Environment reviewers not configured | See setup step 6 |
+
+
+## 9. Changes made after the first version
+
+- **Checkov now blocks the build.** The soft-fail flag is gone. The four findings that cannot be fixed in the Learner Lab
+  (public HTTP ingress, no HTTPS listener, no TLS policy, no ALB access logs) plus the unencrypted SNS topic are skipped
+  **inside the template, each with a written reason**. Anything new fails the pipeline. Two findings were fixed properly:
+  security group rule descriptions, and dropping invalid HTTP headers at the load balancer.
+- **SNS topic added.** Both alarms now notify an SNS topic (as in the lecturer's example). It has no subscriber by default:
+  to show it working, subscribe your email in the SNS console after deploying. Do not put your email in the repo (anonymity).
+- **Live gate failure demo.** In `app/app.py` change `status="ok"` in `/health` to `status="down"`, commit to `main`, and
+  watch `ci` fail at the unit-test step and `deploy` get skipped. Revert it afterwards, then cancel the revert's pending
+  approval if you do not want another deploy.
+- **Test fixed.** The index test no longer hard-codes the page heading, so the rolling-update demo (editing the heading)
+  does not break CI.

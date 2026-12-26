@@ -96,11 +96,20 @@ Resources:
   # ---------------- Security groups (least privilege) ----------------
   AlbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_260
+            comment: Public web app must accept HTTP from the internet. Production would add HTTPS and WAF.
     Properties:
       GroupDescription: Public HTTP to the load balancer
       VpcId: !Ref Vpc
       SecurityGroupIngress:
-        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+          Description: Public HTTP from the internet
 
   InstanceSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -112,13 +121,22 @@ Resources:
           FromPort: 80
           ToPort: 80
           SourceSecurityGroupId: !Ref AlbSecurityGroup
+          Description: HTTP from the load balancer only
 
   # ---------------- Load balancer ----------------
   LoadBalancer:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_91
+            comment: Access logging needs an S3 bucket and ELB bucket policy. Accepted for the lab; production would enable it.
     Properties:
       Type: application
       Scheme: internet-facing
+      LoadBalancerAttributes:
+        - Key: routing.http.drop_invalid_header_fields.enabled
+          Value: "true"
       SecurityGroups: [!Ref AlbSecurityGroup]
       Subnets: [!Ref PublicSubnetA, !Ref PublicSubnetB]
 
@@ -138,6 +156,13 @@ Resources:
 
   Listener:
     Type: AWS::ElasticLoadBalancingV2::Listener
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_2
+            comment: HTTPS needs a domain and ACM certificate, which the Learner Lab does not provide.
+          - id: CKV_AWS_103
+            comment: No TLS listener in the lab, so the TLS version check does not apply.
     Properties:
       LoadBalancerArn: !Ref LoadBalancer
       Port: 80
@@ -227,6 +252,16 @@ Resources:
         TargetValue: 50
 
   # ---------------- Observability ----------------
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_26
+            comment: CloudWatch cannot publish to a topic encrypted with the AWS-managed SNS key. Production would use a customer-managed key.
+    Properties:
+      DisplayName: devops-demo alarms
+
   UnhealthyHostsAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -242,6 +277,8 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
 
   Http5xxAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -257,6 +294,8 @@ Resources:
       Threshold: 5
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
 
 Outputs:
   LoadBalancerURL:
@@ -264,3 +303,6 @@ Outputs:
     Value: !Sub "http://${LoadBalancer.DNSName}"
   VpcId:
     Value: !Ref Vpc
+  AlarmTopicArn:
+    Description: Subscribe an email or phone to this topic to receive alarm notifications
+    Value: !Ref AlarmTopic

@@ -20,7 +20,7 @@ def test_health_ok():
 
 def test_index_renders():
     r = client().get("/")
-    assert r.status_code == 200 and b"Release board" in r.data
+    assert r.status_code == 200 and b"<h1>" in r.data
 
 
 def test_add_note_appears():
