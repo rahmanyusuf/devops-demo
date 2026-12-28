@@ -64,7 +64,7 @@ PAGE = """
   </style>
 </head>
 <body>
-  <h1>Release board</h1>
+  <h1>Release board v2</h1>
   <p><span class="badge">version {{ version }}</span>
      <span class="badge" style="background:#06c">served by {{ instance }}</span></p>
   <form method="post" action="{{ url_for('add_note') }}">
