@@ -200,7 +200,7 @@ Resources:
             [Service]
             WorkingDirectory=/opt/app
             Environment=APP_VERSION=${AppVersion}
-            ExecStart=/opt/app/venv/bin/gunicorn -b 0.0.0.0:80 app:nope
+            ExecStart=/opt/app/venv/bin/gunicorn -b 0.0.0.0:80 app:app
             Restart=always
             [Install]
             WantedBy=multi-user.target
