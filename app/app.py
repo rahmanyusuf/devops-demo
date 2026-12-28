@@ -96,7 +96,7 @@ def add_note():
 
 @app.get("/health")
 def health():
-    return jsonify(status="down", version=get_version(), instance=get_instance_id())
+    return jsonify(status="ok", version=get_version(), instance=get_instance_id())
 
 
 if __name__ == "__main__":
